@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QR Studio Pro — Generator & Scanner Neumorphism</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter untuk keterbacaan optimal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font Awesome 6 CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Library QR Code Styling (Mendukung bentuk custom, gradien, dan logo tengah) -->
+  <script src="https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
+
+  <!-- Library jsQR (Untuk membaca/memindai QR Code dari file gambar di perangkat) -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       VARIABEL WARNA NEUMORPHISM (SOFT UI) — LIGHT & DARK THEME
+       ========================================================================== */
+    :root {
+      --bg-neu: #e0e5ec;
+      --text-primary: #2d3748;
+      --text-secondary: #64748b;
+      --shadow-light: #ffffff;
+      --shadow-dark: #a3b1c6;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.12);
+      --border-subtle: rgba(255, 255, 255, 0.45);
+    }
+
+    html.dark {
+      --bg-neu: #26292e;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --shadow-light: #30343b;
+      --shadow-dark: #1b1d21;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.18);
+      --border-subtle: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Reset & Dasar Halaman */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-neu);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* ==========================================================================
+       KOMPONEN NEUMORPHISM UTAMA
+       ========================================================================== */
+    /* Kartu Timbul (Extruded / Flat) */
+    .neu-flat {
+      background: var(--bg-neu);
+      box-shadow: 8px 8px 16px var(--shadow-dark), -8px -8px 16px var(--shadow-light);
+      border: 1px solid var(--border-subtle);
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .neu-flat-sm {
+      background: var(--bg-neu);
+      box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+      border: 1px solid var(--border-subtle);
+      transition: all 0.25s ease;
+    }
+
+    /* Elemen Cekung (Inset / Pressed) */
+    .neu-inset {
+      background: var(--bg-neu);
+      box-shadow: inset 5px 5px 10px var(--shadow-dark), inset -5px -5px 10px var(--shadow-light);
+      border: 1px solid transparent;
+      transition: all 0.25s ease;
+    }
+
+    .neu-inset-sm {
+      background: var(--bg-neu);
+      box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+    }
+
+    /* Tombol Neumorphic Interaktif */
+    .neu-btn {
+      background: var(--bg-neu);
+      box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, color 0.2s ease;
+    }
+
+    .neu-btn:hover {
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .neu-btn:active,
+    .neu-btn.active {
+      box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+      transform: translateY(0);
+      color: var(--accent);
+    }
+
+    /* Tombol Aksi Utama (Accent Gradient + Soft Shadow) */
+    .neu-btn-primary {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #ffffff;
+      box-shadow: 5px 5px 12px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+      border: none;
+      transition: all 0.2s ease;
+    }
+
+    .neu-btn-primary:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .neu-btn-primary:active {
+      transform: scale(0.98);
+      box-shadow: inset 3px 3px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Input & Select Neumorphic */
+    .neu-input {
+      background: var(--bg-neu);
+      box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
+      color: var(--text-primary);
+      border: 1px solid transparent;
+      outline: none;
+      transition: all 0.25s ease;
+    }
+
+    .neu-input:focus {
+      border-color: var(--accent);
+      box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light), 0 0 0 3px var(--accent-soft);
+    }
+
+    .neu-input::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.75;
+    }
+
+    /* Custom Range Slider Neumorphic */
+    input[type='range'].neu-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-neu);
+      box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+      outline: none;
+    }
+
+    input[type='range'].neu-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 2px 2px 5px var(--shadow-dark), -1px -1px 3px var(--shadow-light);
+      border: 2px solid #ffffff;
+      transition: transform 0.15s ease;
+    }
+
+    input[type='range'].neu-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Custom Color Input */
+    input[type='color'].neu-color {
+      -webkit-appearance: none;
+      border: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      cursor: pointer;
+      background: transparent;
+      padding: 0;
+    }
+    input[type='color'].neu-color::-webkit-color-swatch-wrapper {
+      padding: 2px;
+    }
+    input[type='color'].neu-color::-webkit-color-swatch {
+      border-radius: 10px;
+      border: 2px solid var(--shadow-light);
+    }
+
+    /* ==========================================================================
+       ANIMASI SEDERHANA & HALUS
+       ========================================================================== */
+    @keyframes floatSlow {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-6px);
+      }
+    }
+
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .tab-panel {
+      animation: fadeSlideUp 0.3s ease-out forwards;
+    }
+
+    /* Container QR Canvas Responsif */
+    #qr-canvas-container canvas,
+    #qr-canvas-container svg {
+      max-width: 100% !important;
+      height: auto !important;
+      border-radius: 16px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Sembunyikan scrollbar horizontal pada menu kategori mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white pb-12">
+
+  <!-- ========================================================================
+       1. HEADER APLIKASI (LOGO, BADGE STATUS, TOGGLE TEMA LIGHT/DARK)
+       ======================================================================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-opacity-85 px-4 py-3.5 sm:px-6" style="background-color: color-mix(in srgb, var(--bg-neu) 85%, transparent);">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+      <!-- Logo & Identitas Aplikasi -->
+      <div class="flex items-center gap-3">
+        <div class="neu-flat-sm w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-xl sm:text-2xl">
+          <i class="fa-solid fa-qrcode"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight">
+              QR Studio <span class="text-indigo-600 dark:text-indigo-400">Pro</span>
+            </h1>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold neu-inset-sm text-emerald-600 dark:text-emerald-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              Siap Offline
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Generator & Scanner Soft UI</p>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Header -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- Badge Riwayat Cepat -->
+        <button onclick="switchMainTab('history')" class="neu-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2" title="Lihat Riwayat QR">
+          <i class="fa-solid fa-clock-rotate-left text-indigo-600 dark:text-indigo-400"></i>
+          <span class="hidden md:inline">Riwayat</span>
+          <span id="header-history-count" class="px-1.5 py-0.5 text-[11px] rounded-md bg-indigo-600 text-white font-bold">0</span>
+        </button>
+
+        <!-- Toggle Tema Light / Dark Neumorphism -->
+        <button id="theme-toggle-btn" onclick="toggleTheme()" class="neu-btn w-11 h-11 rounded-xl flex items-center justify-center text-base sm:text-lg" aria-label="Ubah Tema Tampilan" title="Ganti Tema Terang / Gelap">
+          <i id="theme-icon" class="fa-solid fa-moon text-indigo-600"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       2. NAVIGASI TAB NEUMORPHIC UTAMA (BUAT QR | BACA QR | RIWAYAT)
+       ======================================================================== -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 mt-4">
+    <nav class="neu-inset p-1.5 rounded-2xl max-w-xl mx-auto grid grid-cols-3 gap-1.5 mb-6" role="tablist">
+      <button id="tab-btn-generate" onclick="switchMainTab('generate')" class="neu-btn active py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span>Buat QR</span>
+      </button>
+      <button id="tab-btn-scan" onclick="switchMainTab('scan')" class="neu-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all">
+        <i class="fa-solid fa-expand"></i>
+        <span>Baca QR</span>
+      </button>
+      <button id="tab-btn-history" onclick="switchMainTab('history')" class="neu-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all">
+        <i class="fa-solid fa-box-archive"></i>
+        <span>Riwayat</span>
+      </button>
+    </nav>
+
+    <!-- ======================================================================
+         TAB 1: GENERATOR QR CODE (BUAT QR)
+         ====================================================================== -->
+    <section id="panel-generate" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- KOLOM KIRI: INPUT DATA & KUSTOMISASI DESAIN (7 Kolom di Desktop) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- KARTU 1: PILIH JENIS KONTEN & FORM INPUT -->
+        <div class="neu-flat rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-display font-bold text-base sm:text-lg flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl neu-inset-sm flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-sm">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </span>
+              1. Konten QR Code
+            </h2>
+            <button onclick="resetCurrentForm()" class="text-xs font-semibold text-slate-500 hover:text-rose-500 transition-colors flex items-center gap-1">
+              <i class="fa-solid fa-rotate-left"></i> Reset
+            </button>
+          </div>
+
+          <!-- Pilihan Kategori Konten (Scrollable di Mobile, Grid di Desktop) -->
+          <div class="flex sm:grid sm:grid-cols-6 gap-2 overflow-x-auto no-scrollbar pb-2 mb-5">
+            <button type="button" onclick="selectQrType('url')" data-qrtype="url" class="qr-type-btn neu-btn active shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 min-w-[76px]">
+              <i class="fa-solid fa-link text-sm"></i>
+              <span>URL / Link</span>
+            </button>
+            <button type="button" onclick="selectQrType('text')" data-qrtype="text" class="qr-type-btn neu-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 min-w-[76px]">
+              <i class="fa-solid fa-align-left text-sm"></i>
+              <span>Teks</span>
+            </button>
+            <button type="button" onclick="selectQrType('wifi')" data-qrtype="wifi" class="qr-type-btn neu-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 min-w-[76px]">
+              <i class="fa-solid fa-wifi text-sm"></i>
+              <span>Wi-Fi</span>
+            </button>
+            <button type="button" onclick="selectQrType('whatsapp')" data-qrtype="whatsapp" class="qr-type-btn neu-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 min-w-[76px]">
+              <i class="fa-brands fa-whatsapp text-sm"></i>
+              <span>WhatsApp</span>
+            </button>
+            <button type="button" onclick="selectQrType('vcard')" data-qrtype="vcard" class="qr-type-btn neu-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 min-w-[76px]">
+              <i class="fa-solid fa-address-card text-sm"></i>
+              <span>Kontak</span>
+            </button>
+            <button type="button" onclick="selectQrType('email')" data-qrtype="email" class="qr-type-btn neu-btn shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 min-w-[76px]">
+              <i class="fa-solid fa-envelope text-sm"></i>
+              <span>Email</span>
+            </button>
+          </div>
+
+          <!-- FORM 1: URL / TAUTAN -->
+          <div id="form-url" class="qr-form space-y-3">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Alamat Website / Tautan (URL)
+            </label>
+            <div class="relative flex items-center gap-2">
+              <input type="url" id="input-url" value="https://google.com" placeholder="https://contohwebsite.com" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-3.5 rounded-2xl text-sm font-medium pr-24" />
+              <button type="button" onclick="pasteToInput('input-url')" class="neu-btn absolute right-2 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5" title="Tempel dari Clipboard">
+                <i class="fa-regular fa-paste"></i> Tempel
+              </button>
+            </div>
+            <p id="url-validation-msg" class="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-check"></i> Tautan valid dan siap dipindai.
+            </p>
+          </div>
+
+          <!-- FORM 2: TEKS BEBAS -->
+          <div id="form-text" class="qr-form hidden space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Isi Teks / Catatan
+              </label>
+              <span id="text-char-count" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">0 / 1000 karakter</span>
+            </div>
+            <textarea id="input-text" rows="4" maxlength="1000" placeholder="Ketik pesan, kode voucher, atau catatan rahasia di sini..." oninput="updateTextCounter(); scheduleQrUpdate()" class="neu-input w-full p-4 rounded-2xl text-sm font-medium resize-none"></textarea>
+          </div>
+
+          <!-- FORM 3: WI-FI -->
+          <div id="form-wifi" class="qr-form hidden space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nama Jaringan (SSID)</label>
+                <input type="text" id="wifi-ssid" placeholder="Contoh: WiFi_Rumah_5G" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-3 rounded-2xl text-sm font-medium" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Keamanan / Enkripsi</label>
+                <select id="wifi-encryption" onchange="toggleWifiPassword(); scheduleQrUpdate()" class="neu-input w-full px-4 py-3 rounded-2xl text-sm font-medium">
+                  <option value="WPA">WPA / WPA2 / WPA3</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">Tanpa Password (Terbuka)</option>
+                </select>
+              </div>
+            </div>
+            <div id="wifi-pass-wrapper">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Kata Sandi Wi-Fi</label>
+              <div class="relative flex items-center">
+                <input type="password" id="wifi-password" placeholder="Masukkan password Wi-Fi" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-3 rounded-2xl text-sm font-medium pr-12" />
+                <button type="button" onclick="togglePasswordVisibility('wifi-password', this)" class="absolute right-3.5 text-slate-500 hover:text-indigo-600">
+                  <i class="fa-regular fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="wifi-hidden" onchange="scheduleQrUpdate()" class="w-4 h-4 rounded accent-indigo-600" />
+              <span class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">Jaringan Tersembunyi (Hidden SSID)</span>
+            </label>
+          </div>
+
+          <!-- FORM 4: WHATSAPP -->
+          <div id="form-whatsapp" class="qr-form hidden space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Nomor WhatsApp (Kode Negara + Nomor)</label>
+              <input type="tel" id="wa-phone" placeholder="Contoh: 6281234567890" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-3 rounded-2xl text-sm font-medium" />
+              <p class="text-[11px] text-slate-500 mt-1">Gunakan kode negara tanpa tanda + (contoh: 62 untuk Indonesia).</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Pesan Otomatis</label>
+              <textarea id="wa-message" rows="3" placeholder="Halo, saya ingin bertanya tentang produk Anda..." oninput="scheduleQrUpdate()" class="neu-input w-full p-4 rounded-2xl text-sm font-medium resize-none"></textarea>
+            </div>
+          </div>
+
+          <!-- FORM 5: VCARD KONTAK -->
+          <div id="form-vcard" class="qr-form hidden space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Nama Lengkap *</label>
+                <input type="text" id="vcard-name" placeholder="Budi Santoso" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-2.5 rounded-2xl text-sm font-medium" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Nomor Telepon</label>
+                <input type="tel" id="vcard-phone" placeholder="+628123456789" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-2.5 rounded-2xl text-sm font-medium" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Alamat Email</label>
+                <input type="email" id="vcard-email" placeholder="budi@perusahaan.com" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-2.5 rounded-2xl text-sm font-medium" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Perusahaan / Instansi</label>
+                <input type="text" id="vcard-org" placeholder="PT Teknologi Nusantara" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-2.5 rounded-2xl text-sm font-medium" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Jabatan / Posisi</label>
+              <input type="text" id="vcard-title" placeholder="Lead Web Developer" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-2.5 rounded-2xl text-sm font-medium" />
+            </div>
+          </div>
+
+          <!-- FORM 6: EMAIL -->
+          <div id="form-email" class="qr-form hidden space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Email Tujuan</label>
+                <input type="email" id="email-to" placeholder="halo@domain.com" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-2.5 rounded-2xl text-sm font-medium" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Subjek Email</label>
+                <input type="text" id="email-subject" placeholder="Kerja Sama Proyek" oninput="scheduleQrUpdate()" class="neu-input w-full px-4 py-2.5 rounded-2xl text-sm font-medium" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Isi Pesan</label>
+              <textarea id="email-body" rows="3" placeholder="Tulis isi pesan email di sini..." oninput="scheduleQrUpdate()" class="neu-input w-full p-4 rounded-2xl text-sm font-medium resize-none"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- KARTU 2: KUSTOMISASI TAMPILAN, WARNA, BENTUK & LOGO -->
+        <div class="neu-flat rounded-3xl p-5 sm:p-6 space-y-6">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base sm:text-lg flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl neu-inset-sm flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-sm">
+                <i class="fa-solid fa-palette"></i>
+              </span>
+              2. Kustomisasi Desain & Logo
+            </h2>
+          </div>
+
+          <!-- Preset Tema Warna Cepat -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
+              Preset Gaya Warna Cepat
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              <button type="button" onclick="applyColorPreset('classic')" class="neu-btn p-2.5 rounded-2xl text-xs font-bold flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-slate-900 border border-white shrink-0"></span>
+                <span>Classic</span>
+              </button>
+              <button type="button" onclick="applyColorPreset('ocean')" class="neu-btn p-2.5 rounded-2xl text-xs font-bold flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-blue-600 to-cyan-400 shrink-0"></span>
+                <span>Ocean</span>
+              </button>
+              <button type="button" onclick="applyColorPreset('emerald')" class="neu-btn p-2.5 rounded-2xl text-xs font-bold flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-400 shrink-0"></span>
+                <span>Emerald</span>
+              </button>
+              <button type="button" onclick="applyColorPreset('sunset')" class="neu-btn p-2.5 rounded-2xl text-xs font-bold flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-rose-600 to-amber-500 shrink-0"></span>
+                <span>Sunset</span>
+              </button>
+              <button type="button" onclick="applyColorPreset('royal')" class="neu-btn p-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 col-span-2 sm:col-span-1">
+                <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-indigo-600 to-purple-500 shrink-0"></span>
+                <span>Royal</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pilihan Bentuk Pola Titik & Sudut -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                Bentuk Titik (Dots)
+              </label>
+              <select id="style-dots" onchange="scheduleQrUpdate()" class="neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold">
+                <option value="rounded" selected>Rounded (Bulat Halus)</option>
+                <option value="dots">Dots (Lingkaran)</option>
+                <option value="classy">Classy (Klasik)</option>
+                <option value="classy-rounded">Classy Rounded</option>
+                <option value="extra-rounded">Extra Rounded</option>
+                <option value="square">Square (Kotak Standar)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                Bingkai Sudut (Eye)
+              </label>
+              <select id="style-corner-square" onchange="scheduleQrUpdate()" class="neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold">
+                <option value="extra-rounded" selected>Extra Rounded</option>
+                <option value="dot">Lingkaran (Dot)</option>
+                <option value="square">Kotak (Square)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                Titik Tengah Sudut
+              </label>
+              <select id="style-corner-dot" onchange="scheduleQrUpdate()" class="neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold">
+                <option value="dot" selected>Lingkaran (Dot)</option>
+                <option value="square">Kotak (Square)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Pengaturan Warna QR & Latar Belakang -->
+          <div class="neu-inset p-4 rounded-2xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Warna Pola & Background
+              </span>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold">
+                <input type="checkbox" id="use-gradient" onchange="toggleGradientControls(); scheduleQrUpdate()" class="w-4 h-4 rounded accent-indigo-600" />
+                <span>Aktifkan Gradien 2 Warna</span>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <!-- Warna Utama -->
+              <div class="neu-flat-sm p-3 rounded-2xl flex items-center justify-between">
+                <div>
+                  <span class="block text-[11px] font-bold text-slate-500">Warna Utama</span>
+                  <span id="label-color-1" class="text-xs font-mono font-bold">#1e293b</span>
+                </div>
+                <input type="color" id="qr-color-1" value="#1e293b" oninput="syncColorLabels(); scheduleQrUpdate()" class="neu-color" />
+              </div>
+
+              <!-- Warna Gradien Kedua -->
+              <div id="gradient-color-box" class="neu-flat-sm p-3 rounded-2xl flex items-center justify-between opacity-50 pointer-events-none transition-opacity">
+                <div>
+                  <span class="block text-[11px] font-bold text-slate-500">Warna Gradien 2</span>
+                  <span id="label-color-2" class="text-xs font-mono font-bold">#4f46e5</span>
+                </div>
+                <input type="color" id="qr-color-2" value="#4f46e5" oninput="syncColorLabels(); scheduleQrUpdate()" class="neu-color" />
+              </div>
+
+              <!-- Warna Background -->
+              <div class="neu-flat-sm p-3 rounded-2xl flex items-center justify-between">
+                <div>
+                  <span class="block text-[11px] font-bold text-slate-500">Background</span>
+                  <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold mt-0.5 cursor-pointer">
+                    <input type="checkbox" id="bg-transparent" onchange="scheduleQrUpdate()" class="rounded accent-indigo-600" />
+                    <span>Transparan</span>
+                  </label>
+                </div>
+                <input type="color" id="qr-bg-color" value="#ffffff" oninput="syncColorLabels(); scheduleQrUpdate()" class="neu-color" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Sisipkan Gambar / Logo di Tengah QR -->
+          <div class="neu-inset p-4 rounded-2xl space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                <i class="fa-solid fa-image text-indigo-600 dark:text-indigo-400"></i>
+                Sisipkan Logo / Gambar Tengah
+              </span>
+              <button type="button" id="remove-logo-btn" onclick="removeLogo()" class="hidden text-xs font-bold text-rose-500 hover:underline flex items-center gap-1">
+                <i class="fa-solid fa-trash-can"></i> Hapus Logo
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+              <label for="logo-upload" class="neu-btn w-full sm:w-auto px-4 py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2.5 cursor-pointer shrink-0">
+                <i class="fa-solid fa-cloud-arrow-up text-indigo-600 dark:text-indigo-400 text-base"></i>
+                <span id="logo-file-label">Pilih Gambar Logo...</span>
+                <input type="file" id="logo-upload" accept="image/png, image/jpeg, image/webp, image/svg+xml" onchange="handleLogoUpload(event)" class="hidden" />
+              </label>
+
+              <div id="logo-controls" class="w-full grid grid-cols-2 gap-3 opacity-50 pointer-events-none transition-opacity">
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold mb-1">
+                    <span>Ukuran Logo</span>
+                    <span id="logo-size-val">35%</span>
+                  </div>
+                  <input type="range" id="logo-size" min="20" max="45" value="35" oninput="updateLogoSliders(); scheduleQrUpdate()" class="neu-slider" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold mb-1">
+                    <span>Margin Logo</span>
+                    <span id="logo-margin-val">6px</span>
+                  </div>
+                  <input type="range" id="logo-margin" min="0" max="20" value="6" oninput="updateLogoSliders(); scheduleQrUpdate()" class="neu-slider" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pengaturan Kualitas & Resolusi -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                Resolusi Unduhan
+              </label>
+              <select id="qr-resolution" class="neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold">
+                <option value="512">512 × 512 px (Standar)</option>
+                <option value="1024" selected>1024 × 1024 px (HD)</option>
+                <option value="2048">2048 × 2048 px (Cetak/Ultra)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                Koreksi Kesalahan (ECC)
+              </label>
+              <select id="qr-ecc" onchange="scheduleQrUpdate()" class="neu-input w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold">
+                <option value="L">Level L (7% — Sederhana)</option>
+                <option value="M">Level M (15% — Normal)</option>
+                <option value="Q" selected>Level Q (25% — Optimal)</option>
+                <option value="H">Level H (30% — Wajib untuk Logo)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN: LIVE PREVIEW & TOMBOL UNDUH (5 Kolom di Desktop, Sticky) -->
+      <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+        <div class="neu-flat rounded-3xl p-5 sm:p-6 text-center">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-500 animate-ping"></span>
+              Pratinjau Real-Time
+            </span>
+            <span id="active-type-badge" class="neu-inset-sm px-3 py-1 rounded-full text-xs font-bold text-indigo-600 dark:text-indigo-400">
+              URL / Tautan
+            </span>
+          </div>
+
+          <!-- Bingkai Cekung (Neumorphic Inset) untuk QR Code -->
+          <div class="neu-inset rounded-3xl p-6 sm:p-8 flex items-center justify-center min-h-[280px] sm:min-h-[310px] relative overflow-hidden">
+            <!-- Latar papan catur halus untuk menandai transparansi -->
+            <div id="qr-canvas-container" class="animate-float transition-all duration-300"></div>
+          </div>
+
+          <!-- Ringkasan Data Terkode -->
+          <div class="mt-4 neu-inset-sm px-4 py-2.5 rounded-2xl text-left">
+            <p class="text-[11px] font-bold uppercase text-slate-400 mb-0.5">Data Terkode:</p>
+            <p id="encoded-data-preview" class="text-xs font-mono truncate text-slate-600 dark:text-slate-300">https://google.com</p>
+          </div>
+
+          <!-- Tombol Unduh Multi-Format -->
+          <div class="mt-6 space-y-3">
+            <button type="button" onclick="downloadQrCode('png')" class="neu-btn-primary w-full py-3.5 px-5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2.5">
+              <i class="fa-solid fa-download text-base"></i>
+              <span>Unduh QR Code (PNG HD)</span>
+            </button>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" onclick="downloadQrCode('svg')" class="neu-btn py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-bezier-curve text-indigo-500"></i> SVG
+              </button>
+              <button type="button" onclick="downloadQrCode('jpeg')" class="neu-btn py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                <i class="fa-regular fa-file-image text-emerald-500"></i> JPEG
+              </button>
+              <button type="button" onclick="downloadQrCode('webp')" class="neu-btn py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-bolt text-amber-500"></i> WEBP
+              </button>
+            </div>
+
+            <!-- Aksi Tambahan: Salin Gambar & Simpan ke Riwayat -->
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button type="button" onclick="copyQrImageToClipboard()" class="neu-btn py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
+                <i class="fa-regular fa-copy text-indigo-600 dark:text-indigo-400"></i>
+                <span>Salin Gambar</span>
+              </button>
+              <button type="button" onclick="saveCurrentToHistory(true)" class="neu-btn py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
+                <i class="fa-solid fa-bookmark text-indigo-600 dark:text-indigo-400"></i>
+                <span>Simpan Riwayat</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: BACA / SCANNER QR CODE DARI GAMBAR DI DEVICE
+         ====================================================================== -->
+    <section id="panel-scan" class="tab-panel hidden max-w-3xl mx-auto">
+      <div class="neu-flat rounded-3xl p-5 sm:p-8 space-y-6">
+        <div class="text-center space-y-1.5">
+          <div class="neu-flat-sm w-14 h-14 rounded-2xl mx-auto flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-2xl mb-3">
+            <i class="fa-solid fa-qrcode"></i>
+          </div>
+          <h2 class="font-display font-extrabold text-xl sm:text-2xl">Pembaca QR Code dari Gambar</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+            Unggah tangkapan layar (screenshot) atau foto QR Code dari galeri perangkat Anda untuk membaca isinya secara instan.
+          </p>
+        </div>
+
+        <!-- Area Drag & Drop File Gambar -->
+        <div id="scan-dropzone" class="neu-inset rounded-3xl p-8 sm:p-10 text-center cursor-pointer transition-all border-2 border-dashed border-transparent hover:border-indigo-500/50" onclick="document.getElementById('scan-file-input').click()">
+          <input type="file" id="scan-file-input" accept="image/*" onchange="handleScanFileSelect(event)" class="hidden" />
+          <div class="space-y-3">
+            <div class="w-16 h-16 rounded-full neu-flat-sm mx-auto flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-2xl">
+              <i class="fa-solid fa-file-arrow-up"></i>
+            </div>
+            <div>
+              <p class="font-bold text-sm sm:text-base">Ketuk untuk Memilih Gambar atau Seret ke Sini</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Mendukung format PNG, JPG, JPEG, WEBP, GIF (100% diproses di browser)</p>
+            </div>
+            <div class="pt-2">
+              <span class="neu-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold">
+                <i class="fa-regular fa-folder-open text-indigo-600"></i> Pilih File dari Perangkat
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hasil Pemindaian QR Code -->
+        <div id="scan-result-box" class="hidden space-y-5 tab-panel">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center neu-inset p-4 sm:p-5 rounded-3xl">
+            <!-- Preview Gambar yang Dipindai -->
+            <div class="sm:col-span-4 flex justify-center">
+              <img id="scanned-image-preview" src="" alt="Pratinjau QR Dipindai" class="max-h-40 rounded-2xl shadow-md object-contain bg-white p-2" />
+            </div>
+
+            <!-- Teks Hasil Dekode -->
+            <div class="sm:col-span-8 space-y-3">
+              <div class="flex items-center justify-between">
+                <span id="scan-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  <i class="fa-solid fa-circle-check"></i> QR Code Terbaca
+                </span>
+                <span id="scan-data-type" class="text-xs font-bold text-slate-500 uppercase">Teks</span>
+              </div>
+
+              <div class="neu-flat-sm p-3.5 rounded-2xl">
+                <p id="scan-decoded-text" class="text-xs sm:text-sm font-mono break-all select-all leading-relaxed"></p>
+              </div>
+
+              <!-- Tombol Aksi Hasil Scan -->
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <button type="button" onclick="copyScannedText()" class="neu-btn px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2">
+                  <i class="fa-regular fa-copy text-indigo-600"></i> Salin Hasil
+                </button>
+                <a id="scan-open-url-btn" href="#" target="_blank" rel="noopener noreferrer" class="hidden neu-btn-primary px-4 py-2.5 rounded-xl text-xs font-bold items-center gap-2">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Tautan
+                </a>
+                <button type="button" onclick="editScannedInGenerator()" class="neu-btn px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2">
+                  <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i> Buat Ulang QR Ini
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 3: RIWAYAT QR CODE (PENYIMPANAN LOKAL OTOMATIS)
+         ====================================================================== -->
+    <section id="panel-history" class="tab-panel hidden max-w-4xl mx-auto">
+      <div class="neu-flat rounded-3xl p-5 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display font-extrabold text-xl sm:text-2xl flex items-center gap-2.5">
+              <i class="fa-solid fa-clock-rotate-left text-indigo-600 dark:text-indigo-400"></i>
+              Riwayat QR Code Tersimpan
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              QR Code yang Anda unduh atau simpan otomatis tersimpan di perangkat ini.
+            </p>
+          </div>
+          <button type="button" onclick="clearAllHistory()" class="neu-btn px-4 py-2.5 rounded-xl text-xs font-bold text-rose-500 flex items-center justify-center gap-2 self-start sm:self-auto">
+            <i class="fa-solid fa-trash-can"></i> Hapus Semua
+          </button>
+        </div>
+
+        <!-- Daftar Item Riwayat -->
+        <div id="history-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Diisi secara dinamis via JavaScript -->
+        </div>
+
+        <!-- Tampilan Kosong -->
+        <div id="history-empty-state" class="neu-inset rounded-3xl p-10 text-center space-y-3">
+          <div class="w-14 h-14 rounded-2xl neu-flat-sm mx-auto flex items-center justify-center text-slate-400 text-2xl">
+            <i class="fa-regular fa-folder-open"></i>
+          </div>
+          <p class="font-bold text-sm sm:text-base">Belum Ada Riwayat QR Code</p>
+          <p class="text-xs text-slate-500 max-w-xs mx-auto">
+            Buat QR Code pertama Anda lalu klik "Unduh" atau "Simpan Riwayat" untuk menyimpannya di sini.
+          </p>
+          <button type="button" onclick="switchMainTab('generate')" class="neu-btn-primary px-5 py-2.5 rounded-xl text-xs font-bold mt-2">
+            Buat QR Sekarang
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       KOMPONEN NOTIFIKASI TOAST (PENGGANTI ALERT)
+       ======================================================================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- Canvas Tersembunyi untuk Pemrosesan Pemindaian jsQR -->
+  <canvas id="hidden-scan-canvas" class="hidden"></canvas>
+
+  <!-- ========================================================================
+       SCRIPT UTAMA APLIKASI (TERSTRUKTUR & BERKOMENTAR LENGKAP)
+       ======================================================================== -->
+  <script>
+    /**
+     * ========================================================================
+     * 1. STATE GLOBAL APLIKASI
+     * ========================================================================
+     */
+    const appState = {
+      currentTab: 'generate',
+      qrType: 'url',
+      logoDataUrl: null,
+      updateTimer: null,
+      lastScannedText: '',
+      history: []
+    };
+
+    // Instance global dari library QRCodeStyling
+    let qrCodeInstance = null;
+
+    /**
+     * ========================================================================
+     * 2. INISIALISASI SAAT HALAMAN DIMUAT
+     * ========================================================================
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadHistoryFromStorage();
+      initQrCodeGenerator();
+      initScanDropzone();
+    });
+
+    /**
+     * ========================================================================
+     * 3. MANAJEMEN TEMA (LIGHT & DARK NEUMORPHISM)
+     * ========================================================================
+     */
+    function initTheme() {
+      const savedTheme = localStorage.getItem('qr_studio_theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const htmlEl = document.documentElement;
+      const iconEl = document.getElementById('theme-icon');
+
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        htmlEl.classList.add('dark');
+        iconEl.className = 'fa-solid fa-sun text-amber-400';
+      } else {
+        htmlEl.classList.remove('dark');
+        iconEl.className = 'fa-solid fa-moon text-indigo-600';
+      }
+    }
+
+    function toggleTheme() {
+      const htmlEl = document.documentElement;
+      const iconEl = document.getElementById('theme-icon');
+      const isDark = htmlEl.classList.toggle('dark');
+
+      if (isDark) {
+        localStorage.setItem('qr_studio_theme', 'dark');
+        iconEl.className = 'fa-solid fa-sun text-amber-400';
+        showToast('Mode Gelap Neumorphism diaktifkan', 'info');
+      } else {
+        localStorage.setItem('qr_studio_theme', 'light');
+        iconEl.className = 'fa-solid fa-moon text-indigo-600';
+        showToast('Mode Terang Neumorphism diaktifkan', 'info');
+      }
+    }
+
+    /**
+     * ========================================================================
+     * 4. NAVIGASI TAB UTAMA & KATEGORI KONTEN QR
+     * ========================================================================
+     */
+    function switchMainTab(tabName) {
+      appState.currentTab = tabName;
+
+      // Perbarui status tombol tab
+      ['generate', 'scan', 'history'].forEach((name) => {
+        const btn = document.getElementById(`tab-btn-${name}`);
+        const panel = document.getElementById(`panel-${name}`);
+        if (name === tabName) {
+          btn.classList.add('active');
+          panel.classList.remove('hidden');
+        } else {
+          btn.classList.remove('active');
+          panel.classList.add('hidden');
+        }
+      });
+
+      if (tabName === 'history') {
+        renderHistoryList();
+      }
+    }
+
+    function selectQrType(type) {
+      appState.qrType = type;
+
+      // Update tombol kategori aktif
+      document.querySelectorAll('.qr-type-btn').forEach((btn) => {
+        if (btn.dataset.qrtype === type) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+
+      // Tampilkan form yang sesuai
+      document.querySelectorAll('.qr-form').forEach((form) => form.classList.add('hidden'));
+      const activeForm = document.getElementById(`form-${type}`);
+      if (activeForm) activeForm.classList.remove('hidden');
+
+      // Update badge label pada panel preview
+      const typeLabels = {
+        url: 'URL / Tautan',
+        text: 'Teks Bebas',
+        wifi: 'Jaringan Wi-Fi',
+        whatsapp: 'Pesan WhatsApp',
+        vcard: 'Kartu Kontak (vCard)',
+        email: 'Kirim Email'
+      };
+      document.getElementById('active-type-badge').textContent = typeLabels[type] || 'QR Code';
+
+      scheduleQrUpdate();
+    }
+
+    /**
+     * ========================================================================
+     * 5. PENYUSUNAN DATA STRING BERDASARKAN TIPE QR
+     * ========================================================================
+     */
+    function buildQrDataString() {
+      const type = appState.qrType;
+
+      switch (type) {
+        case 'url': {
+          const rawUrl = document.getElementById('input-url').value.trim();
+          const msgEl = document.getElementById('url-validation-msg');
+          if (!rawUrl) {
+            msgEl.className = 'text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5';
+            msgEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Masukkan URL terlebih dahulu.';
+            return 'https://example.com';
+          }
+          const isValid = /^(https?:\/\/)?([\w-]+\.)+[\w-]+(\/[\w-./?%&=+#]*)?$/i.test(rawUrl);
+          if (isValid) {
+            msgEl.className = 'text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5';
+            msgEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Format tautan valid dan siap dipindai.';
+          } else {
+            msgEl.className = 'text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5';
+            msgEl.innerHTML = '<i class="fa-solid fa-circle-info"></i> Pastikan tautan diawali https:// agar terbaca sebagai link.';
+          }
+          return rawUrl;
+        }
+
+        case 'text': {
+          const txt = document.getElementById('input-text').value;
+          return txt.trim() ? txt : 'Halo! Ini adalah QR Code teks dari QR Studio Pro.';
+        }
+
+        case 'wifi': {
+          const ssid = escapeWifiField(document.getElementById('wifi-ssid').value.trim() || 'WiFi_Tamu');
+          const enc = document.getElementById('wifi-encryption').value;
+          const pass = enc === 'nopass' ? '' : escapeWifiField(document.getElementById('wifi-password').value);
+          const hidden = document.getElementById('wifi-hidden').checked ? 'true' : 'false';
+          return `WIFI:T:${enc};S:${ssid};P:${pass};H:${hidden};;`;
+        }
+
+        case 'whatsapp': {
+          const phone = document.getElementById('wa-phone').value.replace(/[^0-9]/g, '') || '6281234567890';
+          const msg = encodeURIComponent(document.getElementById('wa-message').value.trim());
+          return msg ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/${phone}`;
+        }
+
+        case 'vcard': {
+          const name = document.getElementById('vcard-name').value.trim() || 'Nama Pengguna';
+          const phone = document.getElementById('vcard-phone').value.trim();
+          const email = document.getElementById('vcard-email').value.trim();
+          const org = document.getElementById('vcard-org').value.trim();
+          const title = document.getElementById('vcard-title').value.trim();
+
+          return [
+            'BEGIN:VCARD',
+            'VERSION:3.0',
+            `FN:${name}`,
+            `N:${name};;;;`,
+            org ? `ORG:${org}` : '',
+            title ? `TITLE:${title}` : '',
+            phone ? `TEL;TYPE=CELL:${phone}` : '',
+            email ? `EMAIL:${email}` : '',
+            'END:VCARD'
+          ].filter(Boolean).join('\n');
+        }
+
+        case 'email': {
+          const to = document.getElementById('email-to').value.trim() || 'contoh@email.com';
+          const subject = encodeURIComponent(document.getElementById('email-subject').value.trim());
+          const body = encodeURIComponent(document.getElementById('email-body').value.trim());
+          const params = [];
+          if (subject) params.push(`subject=${subject}`);
+          if (body) params.push(`body=${body}`);
+          return params.length ? `mailto:${to}?${params.join('&')}` : `mailto:${to}`;
+        }
+
+        default:
+          return 'https://google.com';
+      }
+    }
+
+    function escapeWifiField(str) {
+      return str.replace(/([\\;,:"])/g, '\\$1');
+    }
+
+    /**
+     * ========================================================================
+     * 6. RENDER & KUSTOMISASI QR CODE (QR-CODE-STYLING)
+     * ========================================================================
+     */
+    function getQrConfiguration(customSize = 260) {
+      const data = buildQrDataString();
+      const dotsType = document.getElementById('style-dots').value;
+      const cornerSquareType = document.getElementById('style-corner-square').value;
+      const cornerDotType = document.getElementById('style-corner-dot').value;
+      const eccLevel = document.getElementById('qr-ecc').value;
+
+      const useGradient = document.getElementById('use-gradient').checked;
+      const color1 = document.getElementById('qr-color-1').value;
+      const color2 = document.getElementById('qr-color-2').value;
+      const isTransparent = document.getElementById('bg-transparent').checked;
+      const bgColor = isTransparent ? 'transparent' : document.getElementById('qr-bg-color').value;
+
+      const logoSize = parseInt(document.getElementById('logo-size').value, 10) / 100;
+      const logoMargin = parseInt(document.getElementById('logo-margin').value, 10);
+
+      // Konfigurasi pewarnaan titik (Solid vs Linear Gradient)
+      const dotsColorConfig = useGradient
+        ? {
+            gradient: {
+              type: 'linear',
+              rotation: 45 * (Math.PI / 180),
+              colorStops: [
+                { offset: 0, color: color1 },
+                { offset: 1, color: color2 }
+              ]
+            }
+          }
+        : { color: color1 };
+
+      // Update teks pratinjau data
+      document.getElementById('encoded-data-preview').textContent = data;
+
+      return {
+        width: customSize,
+        height: customSize,
+        type: 'canvas',
+        data: data,
+        margin: Math.max(8, Math.round(customSize * 0.03)),
+        qrOptions: {
+          typeNumber: 0,
+          mode: 'Byte',
+          errorCorrectionLevel: eccLevel
+        },
+        image: appState.logoDataUrl || undefined,
+        imageOptions: {
+          hideBackgroundDots: true,
+          imageSize: logoSize,
+          margin: logoMargin,
+          crossOrigin: 'anonymous'
+        },
+        dotsOptions: {
+          type: dotsType,
+          ...dotsColorConfig
+        },
+        backgroundOptions: {
+          color: bgColor
+        },
+        cornersSquareOptions: {
+          type: cornerSquareType,
+          color: color1
+        },
+        cornersDotOptions: {
+          type: cornerDotType,
+          color: useGradient ? color2 : color1
+        }
+      };
+    }
+
+    function initQrCodeGenerator() {
+      const container = document.getElementById('qr-canvas-container');
+      container.innerHTML = '';
+      qrCodeInstance = new QRCodeStyling(getQrConfiguration(260));
+      qrCodeInstance.append(container);
+    }
+
+    // Debounce pembaruan agar tetap mulus saat mengetik cepat di mobile/desktop
+    function scheduleQrUpdate() {
+      clearTimeout(appState.updateTimer);
+      appState.updateTimer = setTimeout(() => {
+        if (qrCodeInstance) {
+          qrCodeInstance.update(getQrConfiguration(260));
+        }
+      }, 120);
+    }
+
+    /**
+     * ========================================================================
+     * 7. PRESET WARNA, LOGO UPLOAD & KONTROL UI TAMBAHAN
+     * ========================================================================
+     */
+    function applyColorPreset(preset) {
+      const presets = {
+        classic: { c1: '#1e293b', c2: '#334155', grad: false, bg: '#ffffff' },
+        ocean:   { c1: '#0284c7', c2: '#06b6d4', grad: true,  bg: '#ffffff' },
+        emerald: { c1: '#059669', c2: '#14b8a6', grad: true,  bg: '#ffffff' },
+        sunset:  { c1: '#e11d48', c2: '#f59e0b', grad: true,  bg: '#ffffff' },
+        royal:   { c1: '#4f46e5', c2: '#9333ea', grad: true,  bg: '#ffffff' }
+      };
+
+      const selected = presets[preset];
+      if (!selected) return;
+
+      document.getElementById('qr-color-1').value = selected.c1;
+      document.getElementById('qr-color-2').value = selected.c2;
+      document.getElementById('use-gradient').checked = selected.grad;
+      document.getElementById('qr-bg-color').value = selected.bg;
+      document.getElementById('bg-transparent').checked = false;
+
+      toggleGradientControls();
+      syncColorLabels();
+      scheduleQrUpdate();
+      showToast(`Gaya warna "${preset.toUpperCase()}" diterapkan`, 'success');
+    }
+
+    function toggleGradientControls() {
+      const isGrad = document.getElementById('use-gradient').checked;
+      const box = document.getElementById('gradient-color-box');
+      if (isGrad) {
+        box.classList.remove('opacity-50', 'pointer-events-none');
+      } else {
+        box.classList.add('opacity-50', 'pointer-events-none');
+      }
+    }
+
+    function syncColorLabels() {
+      document.getElementById('label-color-1').textContent = document.getElementById('qr-color-1').value.toUpperCase();
+      document.getElementById('label-color-2').textContent = document.getElementById('qr-color-2').value.toUpperCase();
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showToast('Harap pilih file gambar yang valid (PNG/JPG/SVG).', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        appState.logoDataUrl = e.target.result;
+        document.getElementById('logo-file-label').textContent = file.name.slice(0, 18) + (file.name.length > 18 ? '...' : '');
+        document.getElementById('remove-logo-btn').classList.remove('hidden');
+        document.getElementById('logo-controls').classList.remove('opacity-50', 'pointer-events-none');
+
+        // Otomatis naikkan Error Correction Level ke High (H) agar QR tetap mudah dipindai meski tertutup logo
+        document.getElementById('qr-ecc').value = 'H';
+
+        scheduleQrUpdate();
+        showToast('Logo berhasil disisipkan! ECC diatur ke Level H.', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeLogo() {
+      appState.logoDataUrl = null;
+      document.getElementById('logo-upload').value = '';
+      document.getElementById('logo-file-label').textContent = 'Pilih Gambar Logo...';
+      document.getElementById('remove-logo-btn').classList.add('hidden');
+      document.getElementById('logo-controls').classList.add('opacity-50', 'pointer-events-none');
+      scheduleQrUpdate();
+      showToast('Logo dihapus dari QR Code', 'info');
+    }
+
+    function updateLogoSliders() {
+      document.getElementById('logo-size-val').textContent = `${document.getElementById('logo-size').value}%`;
+      document.getElementById('logo-margin-val').textContent = `${document.getElementById('logo-margin').value}px`;
+    }
+
+    function toggleWifiPassword() {
+      const enc = document.getElementById('wifi-encryption').value;
+      const wrapper = document.getElementById('wifi-pass-wrapper');
+      wrapper.style.display = enc === 'nopass' ? 'none' : 'block';
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'fa-regular fa-eye-slash';
+      } else {
+        input.type = 'password';
+        icon.className = 'fa-regular fa-eye';
+      }
+    }
+
+    function updateTextCounter() {
+      const len = document.getElementById('input-text').value.length;
+      document.getElementById('text-char-count').textContent = `${len} / 1000 karakter`;
+    }
+
+    async function pasteToInput(inputId) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          document.getElementById(inputId).value = text;
+          scheduleQrUpdate();
+          showToast('Teks berhasil ditempel dari clipboard!', 'success');
+        } else {
+          showToast('Silakan tempel manual menggunakan Ctrl+V / Tekan Lama.', 'info');
+        }
+      } catch (err) {
+        showToast('Izin clipboard dibatasi browser. Silakan tempel manual.', 'info');
+      }
+    }
+
+    function resetCurrentForm() {
+      const type = appState.qrType;
+      const form = document.getElementById(`form-${type}`);
+      if (form) {
+        form.querySelectorAll('input[type="text"], input[type="url"], input[type="tel"], input[type="email"], input[type="password"], textarea').forEach((el) => {
+          el.value = '';
+        });
+      }
+      if (type === 'text') updateTextCounter();
+      scheduleQrUpdate();
+      showToast('Formulir berhasil dikosongkan', 'info');
+    }
+
+    /**
+     * ========================================================================
+     * 8. FITUR UNDUH MULTI-FORMAT & SALIN GAMBAR KE CLIPBOARD
+     * ========================================================================
+     */
+    async function downloadQrCode(extension = 'png') {
+      try {
+        const resolution = parseInt(document.getElementById('qr-resolution').value, 10) || 1024;
+        const highResQr = new QRCodeStyling(getQrConfiguration(resolution));
+        const fileName = `QRStudio_${appState.qrType}_${Date.now()}`;
+
+        await highResQr.download({
+          name: fileName,
+          extension: extension
+        });
+
+        // Otomatis simpan ke riwayat saat pengguna mengunduh
+        saveCurrentToHistory(false);
+        showToast(`QR Code (${extension.toUpperCase()} ${resolution}px) berhasil diunduh!`, 'success');
+      } catch (error) {
+        console.error('Gagal mengunduh QR:', error);
+        showToast('Terjadi kesalahan saat mengunduh QR Code.', 'error');
+      }
+    }
+
+    async function copyQrImageToClipboard() {
+      try {
+        const canvas = document.querySelector('#qr-canvas-container canvas');
+        if (!canvas) {
+          showToast('Kanvas QR tidak ditemukan.', 'error');
+          return;
+        }
+
+        canvas.toBlob(async (blob) => {
+          try {
+            if (navigator.clipboard && window.ClipboardItem) {
+              await navigator.clipboard.write([
+                new ClipboardItem({ 'image/png': blob })
+              ]);
+              showToast('Gambar QR Code disalin ke Clipboard!', 'success');
+            } else {
+              showToast('Browser tidak mendukung salin gambar langsung. Gunakan tombol Unduh.', 'info');
+            }
+          } catch (err) {
+            showToast('Gagal menyalin gambar karena izin iframe/browser.', 'error');
+          }
+        }, 'image/png');
+      } catch (e) {
+        showToast('Tidak dapat menyalin gambar QR.', 'error');
+      }
+    }
+
+    /**
+     * ========================================================================
+     * 9. PEMBACA / SCANNER QR CODE DARI FILE GAMBAR (jsQR)
+     * ========================================================================
+     */
+    function initScanDropzone() {
+      const dropzone = document.getElementById('scan-dropzone');
+
+      ['dragenter', 'dragover'].forEach((eventName) => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('border-indigo-500', 'scale-[1.01]');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((eventName) => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('border-indigo-500', 'scale-[1.01]');
+        });
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer.files;
+        if (files && files.length > 0) {
+          processQrImageFile(files[0]);
+        }
+      });
+    }
+
+    function handleScanFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) {
+        processQrImageFile(file);
+      }
+    }
+
+    function processQrImageFile(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('File yang dipilih harus berupa gambar.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.getElementById('hidden-scan-canvas');
+          const ctx = canvas.getContext('2d');
+
+          // Batasi ukuran maksimum pemrosesan agar cepat di perangkat mobile
+          const maxDim = 1200;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const imageData = ctx.getImageData(0, 0, width, height);
+          const code = jsQR(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: 'attemptBoth'
+          });
+
+          const resultBox = document.getElementById('scan-result-box');
+          const previewImg = document.getElementById('scanned-image-preview');
+          const decodedTextEl = document.getElementById('scan-decoded-text');
+          const statusBadge = document.getElementById('scan-status-badge');
+          const dataTypeEl = document.getElementById('scan-data-type');
+          const openUrlBtn = document.getElementById('scan-open-url-btn');
+
+          previewImg.src = e.target.result;
+          resultBox.classList.remove('hidden');
+
+          if (code && code.data) {
+            appState.lastScannedText = code.data;
+            decodedTextEl.textContent = code.data;
+
+            statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+            statusBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> QR Code Berhasil Dibaca';
+
+            // Deteksi apakah hasil berupa URL valid
+            const isUrl = /^https?:\/\/[^\s]+$/i.test(code.data.trim());
+            if (isUrl) {
+              dataTypeEl.textContent = 'Tautan URL';
+              openUrlBtn.href = code.data.trim();
+              openUrlBtn.classList.remove('hidden');
+              openUrlBtn.classList.add('inline-flex');
+            } else if (code.data.startsWith('WIFI:')) {
+              dataTypeEl.textContent = 'Konfigurasi Wi-Fi';
+              openUrlBtn.classList.add('hidden');
+            } else if (code.data.startsWith('BEGIN:VCARD')) {
+              dataTypeEl.textContent = 'Kartu Kontak vCard';
+              openUrlBtn.classList.add('hidden');
+            } else {
+              dataTypeEl.textContent = 'Teks / Data';
+              openUrlBtn.classList.add('hidden');
+            }
+
+            showToast('QR Code berhasil dipindai!', 'success');
+          } else {
+            appState.lastScannedText = '';
+            decodedTextEl.textContent = 'Tidak ditemukan QR Code yang jelas pada gambar ini. Pastikan gambar tidak buram atau terpotong.';
+            statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400';
+            statusBadge.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> QR Tidak Terdeteksi';
+            dataTypeEl.textContent = 'Gagal';
+            openUrlBtn.classList.add('hidden');
+            showToast('QR Code tidak terdeteksi pada gambar.', 'error');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function copyScannedText() {
+      if (!appState.lastScannedText) return;
+      copyTextFallback(appState.lastScannedText);
+      showToast('Hasil pindaian QR disalin ke clipboard!', 'success');
+    }
+
+    function editScannedInGenerator() {
+      if (!appState.lastScannedText) return;
+      const text = appState.lastScannedText;
+      const isUrl = /^https?:\/\/[^\s]+$/i.test(text.trim());
+
+      switchMainTab('generate');
+      if (isUrl) {
+        selectQrType('url');
+        document.getElementById('input-url').value = text.trim();
+      } else {
+        selectQrType('text');
+        document.getElementById('input-text').value = text;
+        updateTextCounter();
+      }
+      scheduleQrUpdate();
+      showToast('Data hasil scan dimuat ke Generator!', 'success');
+    }
+
+    /**
+     * ========================================================================
+     * 10. MANAJEMEN RIWAYAT LOKAL (LOCALSTORAGE)
+     * ========================================================================
+     */
+    function loadHistoryFromStorage() {
+      try {
+        const raw = localStorage.getItem('qr_studio_history');
+        appState.history = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        appState.history = [];
+      }
+      updateHistoryBadge();
+    }
+
+    function saveHistoryToStorage() {
+      try {
+        localStorage.setItem('qr_studio_history', JSON.stringify(appState.history));
+      } catch (e) {
+        console.warn('Penyimpanan lokal penuh:', e);
+      }
+      updateHistoryBadge();
+    }
+
+    function updateHistoryBadge() {
+      document.getElementById('header-history-count').textContent = appState.history.length;
+    }
+
+    function saveCurrentToHistory(showNotification = true) {
+      const data = buildQrDataString();
+      const canvas = document.querySelector('#qr-canvas-container canvas');
+      let thumbDataUrl = '';
+      if (canvas) {
+        thumbDataUrl = canvas.toDataURL('image/png');
+      }
+
+      // Hindari duplikat berturut-turut dengan data & tipe yang persis sama
+      if (appState.history.length > 0 && appState.history[0].data === data && appState.history[0].type === appState.qrType) {
+        if (showNotification) showToast('QR Code ini sudah ada di riwayat terbaru.', 'info');
+        return;
+      }
+
+      const item = {
+        id: Date.now(),
+        type: appState.qrType,
+        data: data,
+        thumbnail: thumbDataUrl,
+        createdAt: new Date().toLocaleString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        })
+      };
+
+      appState.history.unshift(item);
+      // Simpan maksimal 20 item terbaru agar ringan
+      if (appState.history.length > 20) {
+        appState.history.pop();
+      }
+
+      saveHistoryToStorage();
+      if (showNotification) {
+        showToast('QR Code disimpan ke Riwayat!', 'success');
+      }
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('history-list-container');
+      const emptyState = document.getElementById('history-empty-state');
+
+      if (appState.history.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      container.innerHTML = appState.history.map((item) => `
+        <div class="neu-flat-sm rounded-2xl p-4 flex items-center gap-3.5 transition-transform hover:scale-[1.01]">
+          <div class="w-16 h-16 rounded-xl bg-white p-1.5 shrink-0 flex items-center justify-center shadow-inner">
+            ${item.thumbnail
+              ? `<img src="${item.thumbnail}" alt="QR" class="w-full h-full object-contain rounded-lg" />`
+              : `<i class="fa-solid fa-qrcode text-2xl text-slate-700"></i>`
+            }
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+                ${item.type}
+              </span>
+              <span class="text-[11px] text-slate-400">${item.createdAt}</span>
+            </div>
+            <p class="text-xs font-mono font-semibold truncate text-slate-700 dark:text-slate-200 mb-2.5" title="${escapeHtml(item.data)}">
+              ${escapeHtml(item.data)}
+            </p>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="loadHistoryItem(${item.id})" class="neu-btn px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-pen text-indigo-500"></i> Muat Ulang
+              </button>
+              <button type="button" onclick="copyTextFallback(\`${encodeURIComponent(item.data)}\`, true); showToast('Data QR disalin!', 'success')" class="neu-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold" title="Salin Data">
+                <i class="fa-regular fa-copy"></i>
+              </button>
+              <button type="button" onclick="deleteHistoryItem(${item.id})" class="neu-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-rose-500 ml-auto" title="Hapus">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadHistoryItem(id) {
+      const item = appState.history.find((h) => h.id === id);
+      if (!item) return;
+
+      switchMainTab('generate');
+      if (item.type === 'url') {
+        selectQrType('url');
+        document.getElementById('input-url').value = item.data;
+      } else {
+        selectQrType('text');
+        document.getElementById('input-text').value = item.data;
+        updateTextCounter();
+      }
+      scheduleQrUpdate();
+      showToast('QR Code dimuat dari riwayat!', 'success');
+    }
+
+    function deleteHistoryItem(id) {
+      appState.history = appState.history.filter((h) => h.id !== id);
+      saveHistoryToStorage();
+      renderHistoryList();
+      showToast('Item riwayat dihapus', 'info');
+    }
+
+    function clearAllHistory() {
+      if (appState.history.length === 0) return;
+      appState.history = [];
+      saveHistoryToStorage();
+      renderHistoryList();
+      showToast('Semua riwayat berhasil dibersihkan', 'info');
+    }
+
+    /**
+     * ========================================================================
+     * 11. UTILITAS PENDUKUNG (TOAST NOTIFICATION, CLIPBOARD FALLBACK, ESCAPE)
+     * ========================================================================
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const icons = {
+        success: '<i class="fa-solid fa-circle-check text-emerald-500 text-base"></i>',
+        error: '<i class="fa-solid fa-circle-exclamation text-rose-500 text-base"></i>',
+        info: '<i class="fa-solid fa-circle-info text-indigo-500 text-base"></i>'
+      };
+
+      toast.className = 'neu-flat-sm pointer-events-auto px-4 py-3 rounded-2xl flex items-center gap-3 text-xs sm:text-sm font-semibold shadow-lg transition-all duration-300 transform translate-y-2 opacity-0';
+      toast.innerHTML = `${icons[type] || icons.info}<span>${escapeHtml(message)}</span>`;
+
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function copyTextFallback(text, isEncoded = false) {
+      const finalStr = isEncoded ? decodeURIComponent(text) : text;
+      const textarea = document.createElement('textarea');
+      textarea.value = finalStr;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        console.error('Gagal menyalin teks:', err);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
